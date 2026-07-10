@@ -1,26 +1,19 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux';
 import ProductCard from './ProductCard';
 import ProductSearch from './ProductSearch';
 import Footer from './Footer';
 import { Loader2 } from 'lucide-react';
+import { fetchProducts } from '../store/productsSlice';
 
 function ProductList() {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
+  const { items: products, loading, error } = useSelector((state) => state.products);
   const [searchFilters, setSearchFilters] = useState({ query: '', category: '' });
 
   useEffect(() => {
-    fetch('/products/products.json')
-      .then((resp) => resp.json())//promise
-      .then((data) => {
-        setProducts(data);
-        setLoading(false);
-      })
-      .catch((error) => {
-        console.error('Error fetching data', error)
-        setLoading(false);
-      })
-  }, []);
+    dispatch(fetchProducts());
+  }, [dispatch]);
 
   // 1. DYNAMICALLY CAPTURE ANY CATEGORIES PRESENT IN THE DATA
   // This looks at all products, gets their categories, removes duplicates, and filters out any empty ones
@@ -54,6 +47,14 @@ function ProductList() {
       <div className="flex flex-col min-h-[50vh] items-center justify-center gap-2">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
         <p className="text-muted-foreground font-medium text-sm">Loading products...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        <p className="text-sm text-red-500">{error}</p>
       </div>
     );
   }

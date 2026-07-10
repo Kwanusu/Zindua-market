@@ -1,13 +1,15 @@
-import { useContext, useState } from 'react';
+import { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { CartContext } from '@/context/CartContext';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from './ui/card';
-import { CreditCard, Wallet, Truck } from 'lucide-react'; // Added icons for visual polish
+import { CreditCard, Wallet, Truck } from 'lucide-react';
+import { clearCart } from '../store/cartSlice';
 
 export default function Checkout() {
-  const { cart, setCart } = useContext(CartContext);
+  const dispatch = useDispatch();
+  const cart = useSelector((state) => state.cart.items);
   const navigate = useNavigate();
   
   // State for text inputs
@@ -47,8 +49,8 @@ export default function Checkout() {
 
     console.log("Processing Order Data Pipeline:", orderPayload);
     
-    setCart([]); // Clear the cart globally upon success
-    navigate('/success'); // Redirect to order confirmation
+    dispatch(clearCart());
+    navigate('/success');
   };
 
   if (cart.length === 0) {

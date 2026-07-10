@@ -1,15 +1,14 @@
-import { useContext } from 'react'
+import { useDispatch } from 'react-redux'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { CartContext } from '@/context/CartContext'
 import { Link } from 'react-router-dom';
+import { addToCart } from '../store/cartSlice';
 
 function ProductCard({ id, name, price, category, description, image }) {
-  const { cart, setCart } = useContext(CartContext);
+  const dispatch = useDispatch();
   
   const handleAddToCart = () => {
-    const productPayload = { id, name, price, image }; 
-    setCart([...cart, productPayload]);
+    dispatch(addToCart({ id, name, price, image }));
   }
 
   return (

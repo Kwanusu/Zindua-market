@@ -1,18 +1,23 @@
 // src/components/Navbar.jsx
 import { useContext, useState } from 'react';
-import { CartContext } from '@/context/CartContext';
+import { useDispatch, useSelector } from 'react-redux';
 import { ThemeContext } from '@/context/ThemeContext';
-import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import Cart from './Cart'; 
 import { LogOut, ShoppingCart, Sun, Moon, User, ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { logoutUser } from '../store/authSlice';
 
 export default function Navbar() {
-  const { cart } = useContext(CartContext);
+  const dispatch = useDispatch();
+  const cart = useSelector((state) => state.cart.items);
   const { theme, toggleTheme } = useContext(ThemeContext);
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin } = useSelector((state) => ({
+    user: state.auth.user,
+    isAuthenticated: !!state.auth.user,
+    isAdmin: state.auth.user?.role === 'admin',
+  }));
   const [isOpen, setIsOpen] = useState(false);
   
   const cartItemCount = cart?.length || 0;
@@ -87,7 +92,7 @@ export default function Navbar() {
             <Button 
               variant="destructive" 
               size="sm" 
-              onClick={logout}
+              onClick={() => dispatch(logoutUser())}
               className="h-8 px-2 sm:px-3 flex items-center gap-1.5"
             >
               <LogOut className="h-3.5 w-3.5" />

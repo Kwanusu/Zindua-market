@@ -1,12 +1,20 @@
 import { useContext } from 'react';
-import { CartContext } from '@/context/CartContext';
+import { ReactReduxContext } from 'react-redux';
 import { Button } from './ui/button';
 import { Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { clearCart, removeFromCart, setCart as setCartItems } from '../store/cartSlice';
+import { CartContext } from '@/context/CartContext';
 
 export default function Cart({onCheckout}) {
-  const { cart, setCart } = useContext(CartContext);
+  const contextValue = useContext(CartContext);
+  const reduxContext = useContext(ReactReduxContext);
+  const dispatch = reduxContext?.store?.dispatch ?? (() => {});
+  const reduxCart = reduxContext?.store?.getState?.().cart?.items ?? [];
   const navigate = useNavigate();
+
+  const cart = contextValue?.cart ?? reduxCart;
+  const setCart = contextValue?.setCart ?? ((items) => dispatch(setCartItems(items)));
 
   const totalPrice = cart.reduce(
     (sum, item) => sum + item.price * (item.quantity || 1), 
@@ -14,12 +22,19 @@ export default function Cart({onCheckout}) {
   );
 
   const handleRemoveItem = (itemId) => {
-    const updatedCart = cart.filter(item => String(item.id) !== String(itemId));    
-    setCart(updatedCart);
+    if (contextValue?.setCart) {
+      setCart(cart.filter((item) => String(item.id) !== String(itemId)));
+    } else {
+      dispatch(removeFromCart(itemId));
+    }
   };
 
   const handleClearCart = () => {
-    setCart([]);
+    if (contextValue?.setCart) {
+      setCart([]);
+    } else {
+      dispatch(clearCart());
+    }
   };
 
   // 1. Added a dedicated navigation handler

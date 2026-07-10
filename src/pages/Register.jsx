@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -7,6 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useAuth } from '@/context/AuthContext';
 
 export const Register = () => {
   const { register, loginWithGoogle } = useAuth();
@@ -54,7 +54,7 @@ export const Register = () => {
     try {
       await register(formData.email, formData.password, formData.name);
       toast.success('Account created successfully! Welcome aboard.');
-      navigate('/'); 
+      navigate('/');
     } catch (err) {
       let message = 'Failed to create an account. Please try again.';
       if (err.code === 'auth/email-already-in-use') message = 'This email is already registered.';
