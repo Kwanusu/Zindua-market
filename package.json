@@ -50,6 +50,8 @@
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
     "tslib": "^2.8.1",
-    "vite": "^8.0.12"
+    "vite": "^8.0.12",
+    "@rolldown/binding-linux-x64-gnu": "latest"
+
   }
 }
