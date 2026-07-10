@@ -1,62 +1,90 @@
-import { createContext, useContext, useEffect, useMemo } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { initializeAuth, loginUser, loginWithGoogleUser, logoutUser, registerUser } from '../store/authSlice';
+import { createContext, useContext, useReducer, useEffect, useState } from 'react';
+import { auth } from '@/config/firebase';
+import { 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword, 
+  signOut, 
+  onAuthStateChanged,
+  updateProfile,
+  GoogleAuthProvider, 
+  signInWithPopup 
+} from 'firebase/auth';
+
+const initialState = {
+  user: null,
+};
+
+const authReducer = (state, action) => {
+  switch (action.type) {
+    case 'LOGIN':
+    case 'REGISTER':
+      return { ...state, user: action.payload };
+    case 'LOGOUT':
+      return { ...state, user: null };
+    default:
+      return state;
+  }
+};
 
 const AuthContext = createContext(undefined);
 
 export const AuthProvider = ({ children }) => {
-  const dispatch = useDispatch();
-  const user = useSelector((state) => state.auth.user);
-  const loading = useSelector((state) => state.auth.loading);
+  const [state, dispatch] = useReducer(authReducer, initialState);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    dispatch(initializeAuth());
-  }, [dispatch]);
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      if (firebaseUser) {
+        const userData = {
+          uid: firebaseUser.uid,
+          email: firebaseUser.email,
+          name: firebaseUser.displayName,
+          role: firebaseUser.email?.endsWith('@zinduamarket.com') ? 'admin' : 'user',
+        };
+        dispatch({ type: 'LOGIN', payload: userData });
+      } else {
+        dispatch({ type: 'LOGOUT' });
+      }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const register = async (email, password, displayName) => {
-    const resultAction = await dispatch(registerUser({ email, password, displayName }));
-    if (registerUser.fulfilled.match(resultAction)) {
-      return resultAction.payload;
-    }
-    throw new Error(resultAction.payload || 'Registration failed');
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    await updateProfile(userCredential.user, { displayName });
+    return userCredential.user;
   };
 
   const login = async (email, password) => {
-    const resultAction = await dispatch(loginUser({ email, password }));
-    if (loginUser.fulfilled.match(resultAction)) {
-      return resultAction.payload;
-    }
-    throw new Error(resultAction.payload || 'Login failed');
+    return await signInWithEmailAndPassword(auth, email, password);
   };
 
+  // New: Google OAuth Handshake Function
   const loginWithGoogle = async () => {
-    const resultAction = await dispatch(loginWithGoogleUser());
-    if (loginWithGoogleUser.fulfilled.match(resultAction)) {
-      return resultAction.payload;
-    }
-    throw new Error(resultAction.payload || 'Google login failed');
+    const provider = new GoogleAuthProvider();
+    return await signInWithPopup(auth, provider);
   };
 
   const logout = async () => {
-    const resultAction = await dispatch(logoutUser());
-    if (logoutUser.fulfilled.match(resultAction)) {
-      return resultAction.payload;
-    }
-    throw new Error(resultAction.payload || 'Logout failed');
+    await signOut(auth);
+    dispatch({ type: 'LOGOUT' });
   };
 
-  const value = useMemo(() => ({
-    user,
-    isAdmin: user?.role === 'admin',
-    isAuthenticated: !!user,
-    login,
-    register,
-    loginWithGoogle,
-    logout,
-    loading,
-  }), [user, loading]);
-
-  return <AuthContext.Provider value={value}>{!loading && children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ 
+      user: state.user, 
+      isAdmin: state.user?.role === 'admin', 
+      isAuthenticated: !!state.user, 
+      login, 
+      register, 
+      loginWithGoogle,
+      logout 
+    }}>
+      {!loading && children}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuth = () => {
